@@ -1,4 +1,4 @@
-import { ATIVIDADES, recomendar } from './motor.mjs';
+import { ATIVIDADES, avaliar, recomendar } from './motor.mjs';
 
 export class Erro extends Error {
   constructor(codigo, status = 400) { super(codigo); this.codigo = codigo; this.status = status; }
@@ -20,23 +20,32 @@ async function json(url, fetcher) {
 
 const limpa = (s) => String(s).normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
 
+const UF = { ac: 'acre', al: 'alagoas', am: 'amazonas', ap: 'amapa', ba: 'bahia', ce: 'ceara', df: 'distrito federal', es: 'espirito santo', go: 'goias', ma: 'maranhao', mg: 'minas gerais', ms: 'mato grosso do sul', mt: 'mato grosso', pa: 'para', pb: 'paraiba', pe: 'pernambuco', pi: 'piaui', pr: 'parana', rj: 'rio de janeiro', rn: 'rio grande do norte', ro: 'rondonia', rr: 'roraima', rs: 'rio grande do sul', sc: 'santa catarina', se: 'sergipe', sp: 'sao paulo', to: 'tocantins' };
+const paisEmIngles = new Intl.DisplayNames(['en'], { type: 'region' });
+
+const combina = (r, dica) => [r.admin1, r.admin2, r.admin3, r.country, r.country_code, r.country_code && paisEmIngles.of(r.country_code)]
+  .some((v) => v && (limpa(v) === dica || limpa(v) === UF[dica]));
+
+/** Aceita "Sobral, CE" e também "Parque da Cidade, Sobral, Ceará": o que não é cidade é pulado. */
 export async function acharCidade(texto, fetcher = fetch) {
-  const [nome, ...resto] = String(texto || '').slice(0, 80).split(',').map((s) => s.trim());
-  if (!nome) throw new Erro('cidade');
-  const url = `https://geocoding-api.open-meteo.com/v1/search?count=10&language=pt&name=${encodeURIComponent(limpa(nome))}`;
-  const lista = (await json(url, fetcher)).results || [];
-  const dica = limpa(resto.join(' '));
-  const UF = { ce: 'ceara', sp: 'sao paulo', rj: 'rio de janeiro', mg: 'minas gerais', ba: 'bahia', pe: 'pernambuco', rn: 'rio grande do norte', pi: 'piaui', pb: 'paraiba', al: 'alagoas', se: 'sergipe', ma: 'maranhao', pa: 'para', sc: 'santa catarina', pr: 'parana', rs: 'rio grande do sul', es: 'espirito santo' };
-  const alvo = UF[dica] || dica;
-  const c = (alvo && lista.find((r) => [r.admin1, r.country, r.country_code].some((v) => v && limpa(v) === alvo))) || lista[0];
+  const partes = String(texto || '').slice(0, 80).split(',').map(limpa).filter(Boolean).slice(0, 4);
+  if (!partes.length) throw new Erro('cidade');
+  const buscar = async (nome) => (await json(`https://geocoding-api.open-meteo.com/v1/search?count=10&language=pt&name=${encodeURIComponent(nome)}`, fetcher)).results || [];
+  let c;
+  for (let i = 0; !c && i < Math.max(1, partes.length - 1); i++) {
+    c = (await buscar(partes[i])).find((r) => partes.slice(i + 1).every((d) => combina(r, d)));
+  }
+  // com três partes ou mais, melhor dizer que não achou do que responder sobre o lugar errado
+  if (!c && partes.length === 2) c = (await buscar(partes[0]))[0];
   if (!c) throw new Erro('cidade', 404);
   return { nome: [c.name, c.admin1, c.country_code].filter(Boolean).join(', '), lat: c.latitude, lon: c.longitude };
 }
 
-export async function quandoIr({ cidade, atividade = 'volei', dia = 0 }, fetcher = fetch, agoraMs = Date.now()) {
+export async function quandoIr({ cidade, atividade = 'volei', dia = 0, hora }, fetcher = fetch, agoraMs = Date.now()) {
   if (!Object.hasOwn(ATIVIDADES, atividade)) throw new Erro('atividade');
   const n = Number(dia);
   if (!Number.isInteger(n) || n < 0 || n > 6) throw new Erro('dia');
+  if (hora !== undefined && (!Number.isInteger(hora) || hora < 0 || hora > 23)) throw new Erro('hora');
   const local = await acharCidade(cidade, fetcher);
   const url = `https://api.open-meteo.com/v1/forecast?latitude=${local.lat}&longitude=${local.lon}&timezone=auto&forecast_days=7&hourly=precipitation_probability,precipitation,apparent_temperature,wind_speed_10m,wind_gusts_10m,uv_index,relative_humidity_2m,is_day`;
   const f = await json(url, fetcher);
@@ -54,7 +63,13 @@ export async function quandoIr({ cidade, atividade = 'volei', dia = 0 }, fetcher
   }));
   const agora = new Date(agoraMs + f.utc_offset_seconds * 1000).toISOString().slice(0, 16);
   const data = new Date(Date.parse(agora.slice(0, 10)) + n * 86400_000).toISOString().slice(0, 10);
-  const r = recomendar(horas, { atividade, dia: data, agora: n === 0 ? agora : undefined });
+  const quando = { atividade, dia: data, agora: n === 0 ? agora : undefined };
+  const r = recomendar(horas, quando);
+  if (hora !== undefined) {
+    const pedido = avaliar(horas, { ...quando, hora });
+    if (!pedido) throw new Erro('passou', 404);
+    return { cidade: local.nome, ...pedido, melhor: r };
+  }
   if (!r) throw new Erro('acabou', 404);
   return { cidade: local.nome, ...r };
 }

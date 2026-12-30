@@ -38,17 +38,36 @@ export function recomendar(horas, { atividade, dia, agora }) {
   for (let i = 0; i + a.horas <= doDia.length; i++) {
     const janela = doDia.slice(i, i + a.horas);
     if (janela.at(-1).h - janela[0].h !== a.horas - 1) continue;
-    // a pior hora pesa: uma pancada de chuva estraga a janela toda
-    const n = (media(janela.map((h) => h.nota)) + Math.min(...janela.map((h) => h.nota))) / 2;
+    const n = notaJanela(janela);
     if (!melhor || n > melhor.n) melhor = { n, janela };
   }
   if (!melhor) return null;
 
-  const { janela, n } = melhor;
+  return resumo(melhor, doDia, a, { atividade, dia });
+}
+
+/** Avalia uma hora específica, mesmo fora da faixa usual da atividade. */
+export function avaliar(horas, { atividade, dia, hora, agora }) {
+  const a = ATIVIDADES[atividade];
+  const janela = horas
+    .filter((h) => h.time.startsWith(dia) && (!agora || h.time.slice(0, 13) >= agora.slice(0, 13)))
+    .map((h) => ({ ...h, h: Number(h.time.slice(11, 13)) }))
+    .filter((h) => h.h >= hora && h.h < hora + a.horas)
+    .map((h) => { const p = penalidades(h, a, atividade); return { ...h, p, nota: nota(p) }; });
+  if (janela[0]?.h !== hora) return null;
+  return resumo({ n: notaJanela(janela), janela }, janela, a, { atividade, dia });
+}
+
+// a pior hora pesa: uma pancada de chuva estraga a janela toda
+function notaJanela(janela) {
+  return (media(janela.map((h) => h.nota)) + Math.min(...janela.map((h) => h.nota))) / 2;
+}
+
+function resumo({ janela, n }, doDia, a, { atividade, dia }) {
   const inicio = janela[0].h;
-  const fim = inicio + a.horas;
+  const fim = inicio + janela.length;
   // o que estraga o resto do dia, ou a própria janela quando ela é ruim
-  const alvo = n < 50 ? janela : doDia.filter((h) => h.h < inicio || h.h >= fim);
+  const alvo = n < 50 || doDia === janela ? janela : doDia.filter((h) => h.h < inicio || h.h >= fim);
   const soma = {};
   for (const h of alvo) for (const [k, v] of Object.entries(h.p)) soma[k] = (soma[k] || 0) + v / alvo.length;
   const motivos = Object.entries(soma).filter(([, v]) => v >= 5).sort((x, y) => y[1] - x[1]).slice(0, 2).map(([k]) => k);
