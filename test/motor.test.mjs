@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { recomendar } from '../lib/motor.mjs';
+import { recomendar } from '../public/lib/motor.mjs';
 
 const hora = (dia, h, extra = {}) => ({ time: `${dia}T${String(h).padStart(2, '0')}:00`, chuva: 0, mm: 0, sensacao: 27, vento: 10, rajada: 18, uv: 2, umidade: 70, dia: h >= 6 && h < 18, ...extra });
 const diaTodo = (dia, fn = () => ({})) => Array.from({ length: 24 }, (_, h) => hora(dia, h, fn(h)));

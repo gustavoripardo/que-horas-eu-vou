@@ -1,4 +1,4 @@
-import { responder } from '../lib/mcp.mjs';
+import { responder } from '../public/lib/mcp.mjs';
 
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'content-type, mcp-protocol-version, mcp-session-id', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
 const naoPermitido = () => new Response(null, { status: 405, headers: { ...cors, Allow: 'POST, OPTIONS' } });

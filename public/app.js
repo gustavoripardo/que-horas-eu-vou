@@ -1,3 +1,6 @@
+import { quandoIr, Erro } from './lib/tempo.mjs';
+import { frase, T } from './lib/texto.mjs';
+
 const en = document.documentElement.lang === 'en';
 const t = en
   ? { atividades: { volei: 'Beach volleyball', corrida: 'Running', praia: 'Beach', roupa: 'Hang laundry' }, hoje: 'Today', amanha: 'Tomorrow', indo: 'Checking the sky…', falha: 'Something went wrong. Try again.', nota: 'score', copiado: 'Copied', copiar: 'Copy' }
@@ -23,10 +26,9 @@ $('form').addEventListener('submit', async (e) => {
   const out = $('resultado');
   out.replaceChildren(el('p', t.indo));
   try {
-    const res = await fetch('/api/quando?' + new URLSearchParams({ cidade, atividade, dia, lang: en ? 'en' : 'pt' }));
-    const r = await res.json();
-    if (!res.ok) return out.replaceChildren(el('p', r.erro || t.falha));
-    const [veredito, ...resto] = r.texto.split(': ');
+    // a previsão é buscada pelo navegador: cada visitante usa o próprio limite do Open-Meteo
+    const r = await quandoIr({ cidade, atividade, dia });
+    const [veredito, ...resto] = frase(r, en ? 'en' : 'pt').split(': ');
     const barras = el('div', '', 'barras');
     for (const h of r.horas) {
       const b = el('div', '', 'barra' + (h.h >= r.inicio && h.h < r.fim ? ' escolhida' : ''));
@@ -36,8 +38,9 @@ $('form').addEventListener('submit', async (e) => {
       barras.append(b);
     }
     out.replaceChildren(el('p', veredito, 'veredito ' + r.veredito), el('p', `${r.inicio}h–${r.fim}h`, 'janela'), el('p', resto.join(': ').replace(/^\S+ /, '')), barras);
-  } catch {
-    out.replaceChildren(el('p', t.falha));
+  } catch (e) {
+    if (!(e instanceof Erro)) console.error(e);
+    out.replaceChildren(el('p', e instanceof Erro ? T[en ? 'en' : 'pt'].erros[e.codigo] : t.falha));
   }
 });
 

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { responder } from '../lib/mcp.mjs';
-import { quandoIr } from '../lib/tempo.mjs';
+import { responder } from '../public/lib/mcp.mjs';
+import { quandoIr } from '../public/lib/tempo.mjs';
 
 const time = Array.from({ length: 7 * 24 }, (_, i) => new Date(Date.UTC(2026, 11, 30) + i * 3600_000).toISOString().slice(0, 16));
 const col = (v) => time.map(() => v);
@@ -24,4 +24,10 @@ test('MCP: initialize, list e call', async () => {
   const erro = await rpc('tools/call', { name: 'melhor_horario', arguments: { cidade: 'Fortaleza', atividade: 'xadrez' } });
   assert.equal(erro.result.isError, true);
   assert.equal(await responder({ jsonrpc: '2.0', method: 'notifications/initialized' }, falso), null);
+});
+
+test('cota estourada vira mensagem clara, não erro genérico', async () => {
+  const cheio = async (url) => (url.includes('geocoding') ? falso(url) : Response.json({ error: true }, { status: 429 }));
+  // outra cidade, para não cair no cache dos testes acima
+  await assert.rejects(quandoIr({ cidade: 'Natal', atividade: 'volei' }, async (url) => url.includes('geocoding') ? Response.json({ results: [{ name: 'Natal', latitude: 1, longitude: 1 }] }) : cheio(url)), { codigo: 'limite' });
 });

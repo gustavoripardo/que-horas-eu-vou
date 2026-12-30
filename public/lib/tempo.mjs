@@ -10,6 +10,7 @@ async function json(url, fetcher) {
   if (salvo && salvo.ate > Date.now()) return salvo.dado;
   let res;
   try { res = await fetcher(url, { signal: AbortSignal.timeout(8000) }); } catch { throw new Erro('fonte', 502); }
+  if (res.status === 429) throw new Erro('limite', 503);
   if (!res.ok) throw new Erro('fonte', 502);
   const dado = await res.json();
   if (cache.size > 500) cache.clear();
