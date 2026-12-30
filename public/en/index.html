@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>When should I go?</title>
+<meta name="description" content="Pick a city and a plan. Get the best time of day from the forecast.">
+<link rel="canonical" href="https://que-horas-eu-vou.vercel.app/en/">
+<meta property="og:title" content="When should I go?">
+<meta property="og:description" content="Pick a city and a plan. Get the best time of day from the forecast.">
+<meta property="og:url" content="https://que-horas-eu-vou.vercel.app/en/">
+<meta property="og:image" content="https://que-horas-eu-vou.vercel.app/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌤️</text></svg>">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main>
+<nav><a href="/">Português</a></nav>
+<h1>When should I go?</h1>
+<p>Volleyball, running, the beach or laundry: say where and when, and get the best time.</p>
+<form id="form">
+<label>City<input id="cidade" required maxlength="80" autocomplete="address-level2"></label>
+<label>What are you doing<select id="atividade"></select></label>
+<label>When<select id="dia"></select></label>
+<button>What time?</button>
+</form>
+<div id="resultado" aria-live="polite"></div>
+<section>
+<h2>Ask it inside Claude</h2>
+<p>In Claude, open Connectors, choose to add a custom connector, paste the address below and pick "no sign-in".</p>
+<p><code id="url">https://que-horas-eu-vou.vercel.app/mcp</code> <button id="copiar" type="button"></button></p>
+<p>Then just ask: "When should I play beach volleyball tomorrow in Fortaleza?"</p>
+</section>
+<footer>A simple fixed rule, not an official warning. Nothing about you is stored on the server. Forecast: <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0).</footer>
+</main>
+<script type="module" src="/app.js"></script>
+</body>
+</html>

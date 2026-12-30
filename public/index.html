@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Que horas eu vou?</title>
+<meta name="description" content="Diga a cidade e o programa. Sai o melhor horário pela previsão do tempo.">
+<link rel="canonical" href="https://que-horas-eu-vou.vercel.app/">
+<meta property="og:title" content="Que horas eu vou?">
+<meta property="og:description" content="Diga a cidade e o programa. Sai o melhor horário pela previsão do tempo.">
+<meta property="og:url" content="https://que-horas-eu-vou.vercel.app/">
+<meta property="og:image" content="https://que-horas-eu-vou.vercel.app/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌤️</text></svg>">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main>
+<nav><a href="/en/">English</a></nav>
+<h1>Que horas eu vou?</h1>
+<p>Vôlei, corrida, praia ou roupa no varal: diga onde e quando, e sai o melhor horário.</p>
+<form id="form">
+<label>Cidade<input id="cidade" required maxlength="80" autocomplete="address-level2"></label>
+<label>Vou fazer o quê<select id="atividade"></select></label>
+<label>Quando<select id="dia"></select></label>
+<button>Que horas?</button>
+</form>
+<div id="resultado" aria-live="polite"></div>
+<section>
+<h2>Pergunte direto no Claude</h2>
+<p>No Claude, abra Conectores, escolha adicionar conector personalizado, cole o endereço abaixo e marque "sem login".</p>
+<p><code id="url">https://que-horas-eu-vou.vercel.app/mcp</code> <button id="copiar" type="button"></button></p>
+<p>Depois é só perguntar: "Que horas jogo vôlei na praia amanhã em Fortaleza?"</p>
+</section>
+<footer>Regra simples e fixa, não é alerta oficial. Não guarda nada seu no servidor. Previsão: <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0).</footer>
+</main>
+<script type="module" src="/app.js"></script>
+</body>
+</html>
